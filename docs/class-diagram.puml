@@ -1,0 +1,496 @@
+@startuml CloudPics Class Diagram
+!define RECTANGLE class
+
+skinparam classAttributeIconSize 0
+skinparam backgroundColor #FEFEFE
+skinparam class {
+    BackgroundColor #E8F5E9
+    BorderColor #388E3C
+    ArrowColor #1976D2
+    FontSize 12
+}
+
+' ========================================
+' BACKEND - Node.js/Express
+' ========================================
+
+package "Backend API (Node.js/Express)" #LightBlue {
+
+    class ExpressApp {
+        - port: number
+        - app: Express
+        --
+        + use(middleware)
+        + get(path, handler)
+        + post(path, handler)
+        + put(path, handler)
+        + delete(path, handler)
+        + listen(port)
+    }
+
+    class UploadRouter {
+        - upload: Multer
+        --
+        + post(path, middleware, handler)
+        + handleUpload(req, res)
+        + validateFile(file)
+    }
+
+    class ImagesRouter {
+        --
+        + get(path, middleware, handler)
+        + getImages(req, res)
+        + getImageById(req, res)
+        + updateImage(req, res)
+        + deleteImage(req, res)
+    }
+
+    class AuthMiddleware {
+        - admin: FirebaseAdmin
+        --
+        + authenticateUser(req, res, next)
+        + optionalAuth(req, res, next)
+        + ensureUserExists(uid, email, username)
+        - verifyIdToken(token)
+    }
+
+    class DatabaseConfig {
+        - pool: Pool
+        --
+        + initPool()
+        + getPool(): Pool
+        + query(text, params): Promise
+        + closePool()
+        - loadDbConfig(): Config
+        - getSecret(name): Promise<string>
+    }
+
+    class StorageService {
+        - storage: Storage
+        - bucketName: string
+        --
+        + uploadFile(buffer, name, mimeType, userId): Promise<FileInfo>
+        + deleteFile(fileName): Promise<boolean>
+        + getSignedUrl(fileName, expiration): Promise<string>
+        + fileExists(fileName): Promise<boolean>
+        + getFileMetadata(fileName): Promise<Object>
+    }
+}
+
+' ========================================
+' DATABASE - PostgreSQL
+' ========================================
+
+package "Database (PostgreSQL)" #LightGreen {
+
+    class UsersTable <<entity>> {
+        + id: SERIAL
+        + firebase_uid: VARCHAR(128) <<PK>>
+        + username: VARCHAR(100)
+        + email: VARCHAR(255)
+        + created_at: TIMESTAMP
+        + updated_at: TIMESTAMP
+    }
+
+    class ImagesTable <<entity>> {
+        + id: UUID <<PK>>
+        + user_uid: VARCHAR(128) <<FK>>
+        + title: VARCHAR(255)
+        + description: TEXT
+        + image_url: TEXT
+        + file_name: VARCHAR(255)
+        + file_size: INTEGER
+        + mime_type: VARCHAR(100)
+        + width: INTEGER
+        + height: INTEGER
+        + created_at: TIMESTAMP
+        + updated_at: TIMESTAMP
+    }
+
+    class UserStatsView <<view>> {
+        + firebase_uid: VARCHAR(128)
+        + username: VARCHAR(100)
+        + image_count: INTEGER
+        + total_storage_bytes: BIGINT
+        + last_upload_date: TIMESTAMP
+    }
+}
+
+' ========================================
+' FRONTEND - React
+' ========================================
+
+package "Frontend (React)" #LightYellow {
+
+    class App {
+        --
+        + render(): JSX
+        - setupRoutes()
+    }
+
+    class AuthContext {
+        - currentUser: User
+        - loading: boolean
+        - error: string
+        --
+        + signup(email, password, displayName): Promise
+        + login(email, password): Promise
+        + logout(): Promise
+        + resetPassword(email): Promise
+        + getToken(): Promise<string>
+    }
+
+    class AuthProvider {
+        - currentUser: User
+        - loading: boolean
+        --
+        + render(children): JSX
+        - onAuthStateChanged(callback)
+    }
+
+    class AuthComponent {
+        - isLogin: boolean
+        - formData: FormData
+        - error: string
+        - loading: boolean
+        --
+        + handleSubmit(event)
+        + handleChange(event)
+        + validateForm(): boolean
+        + handleResetPassword()
+        + render(): JSX
+    }
+
+    class GalleryComponent {
+        - images: Array<Image>
+        - loading: boolean
+        - error: string
+        - showUploadModal: boolean
+        - selectedImage: Image
+        --
+        + loadImages()
+        + handleDelete(imageId)
+        + handleUploadSuccess(newImage)
+        + handleLogout()
+        + render(): JSX
+    }
+
+    class UploadModalComponent {
+        - file: File
+        - preview: string
+        - title: string
+        - description: string
+        - uploading: boolean
+        - uploadProgress: number
+        --
+        + handleFileChange(event)
+        + handleSubmit(event)
+        + render(): JSX
+    }
+
+    class ImageCardComponent {
+        - image: Image
+        --
+        + handleDelete(event)
+        + formatDate(dateString): string
+        + formatSize(bytes): string
+        + render(): JSX
+    }
+
+    class ProtectedRouteComponent {
+        --
+        + render(children): JSX
+        - checkAuth(): boolean
+    }
+
+    class ApiService {
+        - api: AxiosInstance
+        - API_URL: string
+        --
+        + getImages(options): Promise<Response>
+        + getImageById(id): Promise<Response>
+        + uploadImage(file, title, description): Promise<Response>
+        + deleteImage(id): Promise<Response>
+        + updateImage(id, updates): Promise<Response>
+        - setupInterceptors()
+    }
+
+    class FirebaseConfig {
+        - firebaseConfig: Object
+        - auth: Auth
+        --
+        + getAuth(): Auth
+    }
+}
+
+' ========================================
+' EXTERNAL SERVICES
+' ========================================
+
+package "External Services (GCP/Firebase)" #LightCoral {
+
+    class FirebaseAuth <<service>> {
+        --
+        + createUserWithEmailAndPassword()
+        + signInWithEmailAndPassword()
+        + signOut()
+        + verifyIdToken(token)
+        + getIdToken()
+    }
+
+    class CloudStorage <<service>> {
+        - bucketName: string
+        --
+        + upload(file, path)
+        + delete(path)
+        + getSignedUrl(path)
+        + getMetadata(path)
+    }
+
+    class CloudSQL <<service>> {
+        - connectionName: string
+        --
+        + connect()
+        + query(sql, params)
+        + disconnect()
+    }
+
+    class SecretManager <<service>> {
+        --
+        + accessSecretVersion(name)
+    }
+
+    class CloudRun <<service>> {
+        --
+        + deploy(containerImage)
+        + getEnvironmentVariables()
+    }
+
+    class FirebaseHosting <<service>> {
+        --
+        + deploy(buildFolder)
+    }
+}
+
+' ========================================
+' MODELS / DTOs
+' ========================================
+
+package "Models & DTOs" #LightGray {
+
+    class User {
+        + uid: string
+        + email: string
+        + displayName: string
+        + emailVerified: boolean
+        + photoURL: string
+    }
+
+    class Image {
+        + id: string
+        + user_uid: string
+        + title: string
+        + description: string
+        + image_url: string
+        + file_name: string
+        + file_size: number
+        + mime_type: string
+        + width: number
+        + height: number
+        + created_at: Date
+        + updated_at: Date
+    }
+
+    class FileInfo {
+        + fileName: string
+        + originalName: string
+        + publicUrl: string
+        + size: number
+        + mimeType: string
+    }
+
+    class UploadRequest {
+        + file: File
+        + title: string
+        + description: string
+    }
+
+    class ImageResponse {
+        + success: boolean
+        + message: string
+        + image: Image
+    }
+
+    class ImagesListResponse {
+        + success: boolean
+        + images: Array<Image>
+        + pagination: Pagination
+    }
+
+    class Pagination {
+        + total: number
+        + limit: number
+        + offset: number
+        + hasMore: boolean
+    }
+}
+
+' ========================================
+' RELATIONSHIPS
+' ========================================
+
+' Backend relationships
+ExpressApp --> UploadRouter : uses
+ExpressApp --> ImagesRouter : uses
+ExpressApp --> AuthMiddleware : uses
+
+UploadRouter --> AuthMiddleware : authenticates
+UploadRouter --> StorageService : uploads to
+UploadRouter --> DatabaseConfig : saves metadata
+
+ImagesRouter --> AuthMiddleware : authenticates
+ImagesRouter --> DatabaseConfig : queries
+ImagesRouter --> StorageService : deletes from
+
+AuthMiddleware --> FirebaseAuth : verifies tokens
+AuthMiddleware --> DatabaseConfig : creates users
+
+DatabaseConfig --> SecretManager : loads secrets
+DatabaseConfig --> CloudSQL : connects to
+
+StorageService --> CloudStorage : uploads/deletes files
+
+' Database relationships
+ImagesTable "1" --> "0..*" UsersTable : user_uid
+UserStatsView ..> UsersTable : aggregates
+UserStatsView ..> ImagesTable : aggregates
+
+' Frontend relationships
+App --> AuthProvider : wraps
+App --> AuthComponent : routes to
+App --> GalleryComponent : routes to
+App --> ProtectedRouteComponent : uses
+
+AuthProvider --> AuthContext : provides
+AuthProvider --> FirebaseAuth : uses
+
+AuthComponent --> AuthContext : consumes
+AuthComponent ..> User : creates/authenticates
+
+GalleryComponent --> AuthContext : consumes
+GalleryComponent --> ApiService : fetches data
+GalleryComponent --> UploadModalComponent : shows
+GalleryComponent --> ImageCardComponent : displays
+
+UploadModalComponent --> ApiService : uploads via
+UploadModalComponent ..> UploadRequest : sends
+
+ImageCardComponent ..> Image : displays
+
+ProtectedRouteComponent --> AuthContext : checks auth
+
+ApiService --> FirebaseAuth : gets token
+ApiService ..> UploadRequest : sends
+ApiService ..> ImagesListResponse : receives
+ApiService ..> ImageResponse : receives
+
+FirebaseConfig --> FirebaseAuth : configures
+
+' Backend to External Services
+ExpressApp ..> CloudRun : deployed on
+StorageService --> CloudStorage : uses
+DatabaseConfig --> CloudSQL : connects to
+AuthMiddleware --> FirebaseAuth : verifies with
+
+' Frontend to External Services
+AuthProvider --> FirebaseAuth : authenticates with
+ApiService --> ExpressApp : calls API
+
+' Data flow
+ApiService ..> UploadRouter : POST /api/upload
+ApiService ..> ImagesRouter : GET /api/images
+ApiService ..> ImagesRouter : DELETE /api/images/:id
+ApiService ..> ImagesRouter : PUT /api/images/:id
+
+' Models relationships
+UploadRouter ..> FileInfo : returns
+StorageService ..> FileInfo : creates
+ImagesRouter ..> ImagesListResponse : returns
+UploadRouter ..> ImageResponse : returns
+ImagesListResponse --> Image : contains
+ImagesListResponse --> Pagination : includes
+
+' Notes
+note top of ExpressApp
+  Main backend server
+  Deployed on Cloud Run
+  Listens on PORT env var
+end note
+
+note top of AuthMiddleware
+  Verifies Firebase JWT tokens
+  Ensures users exist in DB
+  Attaches user info to requests
+end note
+
+note top of StorageService
+  Manages file uploads to GCS
+  Generates unique filenames
+  Creates public URLs
+end note
+
+note top of DatabaseConfig
+  PostgreSQL connection pool
+  Secret Manager integration
+  Query execution wrapper
+end note
+
+note top of UsersTable
+  Synced with Firebase Auth
+  Stores minimal user data
+  firebase_uid is unique key
+end note
+
+note top of ImagesTable
+  Stores image metadata
+  References Cloud Storage URLs
+  Cascade delete on user removal
+end note
+
+note top of AuthContext
+  Global authentication state
+  Provides auth methods to all components
+  Listens to Firebase auth state changes
+end note
+
+note top of ApiService
+  Axios HTTP client
+  Auto-injects Firebase tokens
+  Handles API communication
+end note
+
+note top of GalleryComponent
+  Main app view after login
+  Displays user's image gallery
+  Manages upload & delete operations
+end note
+
+note top of FirebaseAuth
+  Handles user authentication
+  Email/Password provider
+  JWT token generation
+end note
+
+note top of CloudStorage
+  Stores image files
+  Public read access
+  CDN-enabled bucket
+end note
+
+note top of CloudSQL
+  PostgreSQL 15 instance
+  Stores user & image metadata
+  Private network access
+end note
+
+@enduml

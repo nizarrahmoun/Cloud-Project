@@ -1,0 +1,52 @@
+# Fichiers et dossiers à ignorer par Git
+
+# Dépendances
+node_modules/
+*/node_modules/
+
+# Variables d'environnement
+.env
+.env.local
+.env.production
+**/.env
+
+# Builds
+build/
+dist/
+*/build/
+*/dist/
+
+# Service Account Keys (TRÈS IMPORTANT - Ne JAMAIS committer)
+serviceAccountKey.json
+**/serviceAccountKey.json
+*.json.key
+
+# Logs
+*.log
+npm-debug.log*
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Firebase
+.firebase/
+.firebaserc
+firebase-debug.log
+
+# Temporaires
+tmp/
+temp/
+*.tmp
+
+# Tests
+coverage/
+.nyc_output/

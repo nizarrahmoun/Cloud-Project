@@ -1,0 +1,24 @@
+# Ignore les fichiers de dépendances
+node_modules
+npm-debug.log
+
+# Ignore les fichiers d'environnement
+.env
+.env.*
+
+# Ignore les fichiers de développement
+*.md
+.git
+.gitignore
+
+# Ignore les fichiers de test
+test
+*.test.js
+
+# Ignore les fichiers temporaires
+*.log
+tmp
+temp
+
+# Ignore le service account key
+serviceAccountKey.json

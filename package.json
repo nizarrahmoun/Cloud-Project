@@ -1,0 +1,46 @@
+{
+  "name": "cloudpics",
+  "version": "1.0.0",
+  "description": "CloudPics - Galerie d'images cloud-native",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "build:backend": "cd backend && npm run build",
+    "build:frontend": "cd frontend && npm run build",
+    "build": "npm run build:backend && npm run build:frontend",
+    "deploy:backend": "pwsh scripts/deploy-backend.ps1",
+    "deploy:frontend": "pwsh scripts/deploy-frontend.ps1",
+    "deploy": "npm run deploy:backend && npm run deploy:frontend",
+    "lint:backend": "cd backend && npm run lint",
+    "lint:frontend": "cd frontend && npm run lint",
+    "lint": "npm run lint:backend && npm run lint:frontend",
+    "setup:gcp": "pwsh scripts/setup-gcp.ps1",
+    "init:db": "cd backend && npm run init-db"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/cloudpics.git"
+  },
+  "keywords": [
+    "cloud",
+    "gcp",
+    "firebase",
+    "gallery",
+    "images",
+    "react",
+    "nodejs",
+    "express"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
